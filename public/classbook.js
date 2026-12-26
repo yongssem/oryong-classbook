@@ -398,12 +398,14 @@ function completeOrNext(){
 }
 function chooseLesson(){
  const target=location.hash.slice(1)
- const links=day===1?{notes:0,excel:1}:{notes:0,curriculum:1,score:2,review:3,excel:4,bring:0}
+ const links=day===1?{notes:0,excel:1}:{notes:0,curriculum:1,score:2,group:2,review:3,behavior:3,excel:4,bring:0}
  if(!Object.hasOwn(links,target)||!leave())return
  try{history.replaceState(null,'',location.pathname+location.search)}catch{}
- if(day===2&&target==='score')plan=recentPlan()||plan
+ if(day===2&&['score','group'].includes(target))plan=recentPlan()||plan
  if(day===2&&target==='review'&&task(plan)){mode='교과학습발달상황';subject=std(task(plan)[1])[2]}
+ if(day===2&&target==='behavior')mode='행동특성 및 종합의견'
  route(links[target])
+ if(target==='group'&&task(plan))openBatch(true)
  if(target==='bring')openBring()
 }
 window.addEventListener('hashchange',chooseLesson)
