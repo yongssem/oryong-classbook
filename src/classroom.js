@@ -34,7 +34,10 @@ function batchSave(form){
  if(!rows.length){$('#bulkError').textContent='한 명 이상 내용을 작성하세요.';return}
  keepPoint()
  db[type].push(...rows)
- rows.forEach(r=>invalidate(r[0]))
+ rows.forEach(r=>{
+  if(type==='notes')invalidate(r[0],[r[2]])
+  else if(r[3]!=='미평가')invalidate(r[0],[std(task(r[1])[1])[2]],false)
+ })
  if(type==='notes'){lastCategory=val('bulkCategory');lastDate=dt}
  id=rows[0][0];edit=-1;filter='';cleanRoster()
  save(rows.length+'명의 기록을 저장했습니다.')
@@ -69,9 +72,21 @@ function board(){
  modal(`<div class="bar"><h2>학급 한눈에</h2><span class="tag">학생 ${db.people.length}명</span></div>
  <p>교과와 기간을 골라 빈 곳을 찾아보세요. 숫자나 ＋를 누르면 해당 학생의 작업 화면으로 이동합니다.</p>
  <div class="grid">${select('boardSubject','교과 · 영역',[['','전체'],...topics],tab===2?std(task(plan)?.[1])?.[2]:'')}${select('boardTime','기록 기간',[['','전체'],['1','오늘'],['7','최근 7일'],['30','최근 30일']])}</div>
+ ${day===2?'<div id="boardTasks"></div>':''}
  <div class="bar"><span id="boardSummary" role="status"></span><label class="check"><input id="boardEmpty" type="checkbox">관찰 없는 학생만</label></div><div id="matrix"></div>`)
- for(const el of document.querySelectorAll('#boardSubject,#boardTime,#boardEmpty'))el.onchange=drawBoard
+ $('#boardSubject').onchange=()=>{updateBoardTasks();drawBoard()}
+ for(const el of document.querySelectorAll('#boardTime,#boardEmpty'))el.onchange=drawBoard
+ updateBoardTasks(tab===2?plan:'')
  drawBoard()
+}
+function updateBoardTasks(chosen=''){
+ if(day!==2)return
+ const topic=val('boardSubject')
+ const plans=db.plans.filter(p=>!topic||std(p[1])[2]===topic)
+ const opts=plans.map(p=>[p[0],planLabel(p)])
+ $('#boardTasks').innerHTML=select('boardTask','평가 과제',[['','전체 과제'],...opts],chosen)
+ $('#boardTasks').insertAdjacentHTML('beforeend','<small id="boardTitle"></small>')
+ $('#boardTask').onchange=drawBoard
 }
 function drawBoard(){
  const topic=val('boardSubject'),period=Number(val('boardTime'))
@@ -84,12 +99,15 @@ function drawBoard(){
  b.observed++
  if(d>b.latest)b.latest=d
  }
+ const focus=day===2?val('boardTask'):''
+ if(day===2)$('#boardTitle').textContent=focus?task(focus)[2]:''
  if(day===2)for(const [n,k,d,level] of db.scores){
- if(level!=='미평가'&&keep(d,std(task(k)[1])[2]))buckets.get(n).scored++
+ if((!focus||k===focus)&&level!=='미평가'&&keep(d,std(task(k)[1])[2]))buckets.get(n).scored++
  }
  const rows=[...buckets.entries()].filter(([,b])=>!$('#boardEmpty').checked||!b.observed)
  const missing=[...buckets.values()].filter(b=>!b.observed).length
  $('#boardSummary').textContent='관찰 '+(buckets.size-missing)+'명 · 남은 학생 '+missing+'명'
+ if(day===2)$('#boardSummary').textContent+=' · 평가 '+[...buckets.values()].filter(b=>b.scored).length+'명'
  const cell=(n,k,count,label)=>`<button class="matrixCell ${count?'filled':''}" aria-label="${n}번 ${label} ${count}건" data-do="${k}:${n}">${count||'＋'}</button>`
  $('#matrix').innerHTML=rows.length?`<table><thead><tr><th>학생</th><th>최근 관찰</th><th>관찰</th>${day===2?'<th>평가</th>':''}</tr></thead><tbody>${rows.map(([n,b])=>`<tr><th scope="row">${n}　${esc(b.name)}</th><td>${b.latest?b.latest.slice(5).replace('-','.'):'—'}</td><td>${cell(n,'jumpNote',b.observed,'관찰')}</td>${day===2?'<td>'+cell(n,'jumpScore',b.scored,'평가')+'</td>':''}</tr>`).join('')}</tbody></table>`:'<p class="empty">선택한 조건에서 모두 기록했어요.</p>'
 }
@@ -98,9 +116,10 @@ function boardJump(k,score){
  if(!leave())return
  close();id=k;cleanRoster()
  if(score){
- const match=db.plans.find(p=>std(p[1])[2]===t)
+ const chosen=task(val('boardTask')),current=task(plan)
+ const match=chosen||(current&&(!t||std(current[1])[2]===t)?current:db.plans.find(p=>!t||std(p[1])[2]===t))
  if(t&&!match){route(1);say(t+' 평가 계획을 먼저 연결하세요.');return}
- if(match)plan=match[0]
+ if(match){plan=match[0];sharePlan()}
  route(2)
  }else{
  if(t)lastCategory=t

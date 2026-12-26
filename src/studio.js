@@ -9,6 +9,7 @@ function dashboard(){
  const count=new Set(db.notes.map(x=>x[0])).size,left=db.people.length-count
  const reviewed=db.drafts.filter(r=>r[4]==='검토 완료').length
  const title=tab===0?'오늘의 관찰':tabs[tab]
+ const waiting=db.drafts.length-reviewed
  const today=db.notes.filter(x=>x[1]===date).length
  const activePlan=task(plan)||db.plans[0]
  const reach=new Set(db.scores.filter(r=>r[1]===activePlan?.[0]&&r[3]!=='미평가').map(r=>r[0])).size
@@ -20,7 +21,7 @@ function dashboard(){
  <section class="metrics" aria-label="우리 반 현황">
  <button type="button" class="progressCard" data-do="board"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="25"/><circle cx="30" cy="30" r="25" pathLength="100" stroke-dasharray="${100*metric/db.people.length} 100"/></svg><div><b>${unit}한 학생</b><strong>${metric}<small> / ${db.people.length}명</small></strong></div><span>학급 한눈에 →</span></button>
  <button data-do="remaining"><div><b>${unit} 전 학생</b><strong>${todo}명</strong></div><span>${todo?'바로 보기 →':'전체 보기 →'}</span></button>
- <button data-do="${day===1||tab===0?'batch':'tab:3'}"><div><b>${day===1||tab===0?'오늘의 기록':'검토 완료'}</b><strong>${day===1||tab===0?today:reviewed}건</strong></div><span>${day===1||tab===0?'한 번에 쓰기 →':'AI 기록 →'}</span></button>
+ <button data-do="${day===1||tab===0?'batch':waiting?'reviews':'tab:3'}"><div><b>${day===1||tab===0?'오늘의 기록':waiting?'검토 전':'검토 완료'}</b><strong>${day===1||tab===0?today:waiting||reviewed}건</strong></div><span>${day===1||tab===0?'한 번에 쓰기 →':waiting?'검토 목록 →':'AI 기록 →'}</span></button>
  </section>`
  document.body.dataset.screen=String(tab)
  $('nav .active')?.setAttribute('aria-current','page')
@@ -55,13 +56,13 @@ function keepPoint(){
 function undoLast(){
  if(!restorePoint||!leave())return
  if(!confirm('마지막 저장 직전의 학급 자료로 되돌릴까요?'))return
- db=restorePoint;restorePoint=null;id=person()?.[0]||db.people[0][0];edit=-1;plan='';filter='';cleanRoster()
+ db=restorePoint;restorePoint=null;id=person()?.[0]||db.people[0][0];edit=-1;plan=task(plan)?plan:'';filter='';cleanRoster()
  save('이전 자료를 복원했습니다.')
 }
 function openBring(){
  try{
  const prior=JSON.parse(localStorage.getItem('oryong-final-v1-1'))
- if(!prior)return modal('<h2>1일차를 먼저 저장해 주세요</h2><p>다른 기기에서 작업했다면 엑셀 메뉴에서 1일차 전체 백업을 불러오세요.</p><a class="soft jump" href="/day1">1일차 관찰 기록장 열기 →</a>')
+ if(!prior)return modal('<h2>저장된 1일차 기록이 없습니다</h2><p>다른 브라우저에서 만든 기록은 전체 백업으로 불러오세요. 가상 학급 예시로도 시작할 수 있습니다.</p><a class="soft jump" href="/day1-example.xlsx" download>1일차 예시 백업 받기 ↓</a>'+button('import','엑셀 불러오기','primary')+'<a class="soft jump" href="/day1">1일차 관찰 기록장 열기 →</a>')
  const next={...structuredClone(seed),people:prior.people,notes:prior.notes,scores:[],drafts:[]}
  validate(next)
  pending=next
@@ -84,5 +85,5 @@ document.addEventListener('input',e=>{
  $('#found').textContent=n+'건'
  }
 })
-window.addEventListener('beforeunload',e=>{if(dirty||batchDirty){e.preventDefault();e.returnValue=true}})
+window.addEventListener('beforeunload',e=>{if(dirty||batchDirty||volatile&&backupNeeded){e.preventDefault();e.returnValue=true}})
 document.addEventListener('keydown',e=>{if(!e.isComposing&&(e.ctrlKey||e.metaKey)&&e.key==='Enter'&&e.target.closest('form')){e.preventDefault();e.target.closest('form').requestSubmit()}})
