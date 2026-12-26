@@ -9,7 +9,7 @@ function excel(){
  <p class="muted">번호와 이름이 있는 첫 시트 또는 ‘명렬표’ 시트를 읽습니다. 번호는 1~999까지이며 중복될 수 없습니다. ‘성명’도 인식합니다. 수식은 값으로 바꾼 뒤 불러오세요.</p>
  <details><summary>시트별 열 순서</summary>${keys.map(k=>`<p><b>${schema[k][0]}</b>　${schema[k].slice(1).join(' · ')}</p>`).join('')}<p>날짜는 YYYY-MM-DD 또는 Excel 날짜 형식으로 작성하세요.</p></details></article>
  ${day===2?`<article class="stack"><h3>나이스 입력 전 대조 · ${reviewed.length}건</h3><p>학교에서 허용하는 입력 항목과 서식을 확인하세요. 이 파일은 교사 검토용으로 공식 일괄 업로드 서식과 다를 수 있습니다.</p>${reviewed.map(r=>`<div class="entry"><b>${r[0]}번 · ${esc(r[1])} · ${esc(r[2])}</b><p>${esc(r[3])}</p></div>`).join('')}${button('neis','검토 완료 문장만 .xlsx','primary')}</article>`:''}
- <article class="stack"><h3>자료 보관</h3><p>이 브라우저의 이 파일에만 저장합니다. 다른 기기나 새 버전으로 옮길 때는 엑셀 백업을 사용하세요. 공유 PC에서는 연습이 끝난 뒤 초기화하세요.</p>${button('reset','가상 예시로 초기화','danger')}</article>`
+ <article class="stack"><h3>자료 보관</h3><p>이 브라우저의 해당 일차에만 저장합니다. 다른 기기나 새 버전으로 옮길 때는 엑셀 백업을 사용하세요. 공유 PC에서는 연습이 끝난 뒤 초기화하세요.</p>${button('reset','가상 예시로 초기화','danger')}</article>`
 }
 async function workbook(kind){
  const wb=new ExcelJS.Workbook()
@@ -130,7 +130,7 @@ document.addEventListener('click',async e=>{
  case 'draftSave':if(!val('draft')||!basis().length)throw Error('근거와 작성 문장을 모두 확인하세요.');const prev=drafted();if(prev)db.drafts.splice(db.drafts.indexOf(prev),1);db.drafts.push([id,mode,course(),val('draft'),$('#review').checked?'검토 완료':'검토 전']);save();break
  case 'standardTemplate':case 'backup':case 'template':case 'neis':await workbook(cmd);break
  case 'import':$('#file').click();break
- case 'apply':db=pending;plan='';id=db.people[0][0];filter='';$('#search').value='';save('자료를 반영했습니다.');break
+ case 'apply':edit=-1;db=pending;plan='';id=db.people[0][0];filter='';$('#search').value='';save('자료를 반영했습니다.');break
  case 'reset':if(confirm('이 버전의 모든 자료를 가상 예시로 되돌릴까요?')){db=structuredClone(seed);id='01';plan='';$('#search').value='';save('가상 예시를 복원했습니다.')}break
  }}catch(e){fail(e)}
 })

@@ -21,15 +21,15 @@ function save(msg='저장했습니다'){
 }
 function roster(){
  $('#total').textContent=db.people.length+'명'
- $('.people').innerHTML=db.people.filter(p=>p.join(' ').includes(val('search'))).map(([n,name])=>`<button data-do="pick:${n}" class="${n===id?'active':''}" aria-pressed="${n===id}"><span class="avatar">${n}</span>${esc(name)}<small>${db.notes.filter(x=>x[0]===n).length}건</small></button>`).join('')||'<small>검색 결과가 없습니다.</small>'
+ $('.people').innerHTML=db.people.filter(p=>(!unseen||!db.notes.some(x=>x[0]===p[0]))&&p.join(' ').includes(val('search'))).map(([n,name])=>`<button data-do="pick:${n}" class="${n===id?'active':''}" aria-pressed="${n===id}"><span class="avatar">${n}</span>${esc(name)}<small>${db.notes.filter(x=>x[0]===n).length}건</small></button>`).join('')||'<small>검색 결과가 없습니다.</small>'
 }
 function invalidate(n,all=false){for(const r of db.drafts)if(all||r[0]===n)r[4]='검토 전'}
 function render(){
  dirty=false
  if(!person())id=db.people[0][0]
- $('#status').textContent=volatile?'임시 보관 · 엑셀 백업 필요':'내 브라우저 전용'
+
  $('nav').innerHTML=tabs.map((t,i)=>button('tab:'+i,t,i===tab?'active':'')).join('')
- $('#hero').innerHTML=`<span class="tag">오룡초 교원 연수 · ${day===1?'기초':'심화'}</span><h1>${day===1?'우리 반 관찰 기록장':'우리 반 평가 기록장'}</h1><p>가상 자료만 사용하세요. ${day===1?'엑셀 백업으로 2일차까지 이어집니다.':'엑셀 메뉴에서 1일차 백업을 불러오세요.'}</p>`
+ dashboard()
  roster()
  const [n,name]=person()
  $('#view').innerHTML=([observe,curriculum,evaluatePlan,writing,excel][day===1&&tab===1?4:tab])()
