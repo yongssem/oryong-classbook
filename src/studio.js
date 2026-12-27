@@ -1,5 +1,5 @@
 let snapshot=null, unseen=false, lastCategory='국어',lastDate=date,restorePoint=null, batchDirty=false
-const subjects=['국어','수학','사회','과학','영어','도덕','음악','미술','체육','실과','통합','창체','생활','기타']
+const subjects=['국어','수학','사회','과학','영어','도덕','음악','미술','체육','실과','통합','창체','상담','생활','기타']
 const categories=()=>[...new Set([...subjects,...db.std.map(s=>s[2]),...db.notes.map(x=>x[2])])]
 const nextMissing=()=>{
  const start=db.people.findIndex(p=>p[0]===id)
@@ -17,12 +17,13 @@ function dashboard(){
  const metric=assess?reach:count
  const todo=assess?db.people.length-reach:left
  const unit=assess?'평가':'관찰'
- $('#hero').innerHTML=`<div class="bar titleline"><div><div class="kicker">${day}일차 · ${day===1?'기초':'심화'}<span></span>${date.replaceAll('-','. ')}</div><h1>${title}</h1></div><div class="row tools"><small id="status">${conflict?'다른 탭 또는 저장 오류 · 별도 백업 필요':volatile?'임시 보관 · 백업 필요':'이 브라우저에 저장'} · 가상 학생 전용</small>${day===2?button('bring','1일차 가져오기','soft'):''}${button('backup','↓ 전체 백업')}</div></div>
+ $('#hero').innerHTML=`<div class="bar titleline"><div><div class="kicker">${esc(roomName(room))}<span></span>${date.replaceAll('-','. ')}</div><h1>${title}</h1></div><div class="row tools"><small id="status">${conflict?'다른 탭 또는 저장 오류 · 별도 백업 필요':volatile?'임시 보관 · 백업 필요':'이 브라우저에 저장'} · 가상 학생 전용</small>${button('rooms','학급 설정','soft')}${button('backup','↓ 전체 백업')}</div></div>
  <section class="metrics" aria-label="우리 반 현황">
  <button type="button" class="progressCard" data-do="board"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="25"/><circle cx="30" cy="30" r="25" pathLength="100" stroke-dasharray="${100*metric/db.people.length} 100"/></svg><div><b>${unit}한 학생</b><strong>${metric}<small> / ${db.people.length}명</small></strong></div><span>학급 한눈에 →</span></button>
  <button data-do="remaining"><div><b>${unit} 전 학생</b><strong>${todo}명</strong></div><span>${todo?'바로 보기 →':'전체 보기 →'}</span></button>
  <button data-do="${day===1||tab===0?'batch':waiting?'reviews':'tab:3'}"><div><b>${day===1||tab===0?'오늘의 기록':waiting?'검토 전':'검토 완료'}</b><strong>${day===1||tab===0?today:waiting||reviewed}건</strong></div><span>${day===1||tab===0?'한 번에 쓰기 →':waiting?'검토 목록 →':'AI 기록 →'}</span></button>
  </section>`
+ if(tab===0)$('#hero').insertAdjacentHTML('beforeend','<div class="launch">'+button('rooms',roomName(room)+' · 명렬표 등록','soft')+button('planImport','새김 엑셀 불러오기','primary')+extractor+'</div>')
  document.body.dataset.screen=String(tab)
  $('nav .active')?.setAttribute('aria-current','page')
 }
@@ -58,16 +59,6 @@ function undoLast(){
  if(!confirm('마지막 저장 직전의 학급 자료로 되돌릴까요?'))return
  db=restorePoint;restorePoint=null;id=person()?.[0]||db.people[0][0];edit=-1;plan=task(plan)?plan:'';filter='';cleanRoster()
  save('이전 자료를 복원했습니다.')
-}
-function openBring(){
- try{
- const prior=JSON.parse(localStorage.getItem('oryong-final-v1-1'))
- if(!prior)return modal('<h2>저장된 1일차 기록이 없습니다</h2><p>다른 브라우저에서 만든 기록은 전체 백업으로 불러오세요. 가상 학급 예시로도 시작할 수 있습니다.</p><a class="soft jump" href="/day1-example.xlsx" download>1일차 예시 백업 받기 ↓</a>'+button('import','엑셀 불러오기','primary')+'<a class="soft jump" href="/day1">1일차 관찰 기록장 열기 →</a>')
- const next={...structuredClone(seed),people:prior.people,notes:prior.notes,scores:[],drafts:[]}
- validate(next)
- pending=next
- modal(`<h2>1일차 기록 가져오기</h2><p>원래 1일차 자료는 유지됩니다. 이 화면의 자료는 아래와 같이 교체됩니다.</p><div class="hint">학생 ${db.people.length} → ${next.people.length}명 · 관찰 ${db.notes.length} → ${next.notes.length}건<br>평가 ${db.scores.length}건 · 검토 문장 ${db.drafts.length}건 → 0건</div><p>교육과정과 과제는 연습 예시로 돌아갑니다. 필요한 자료는 먼저 백업하세요.</p>${button('backup','현재 2일차 백업')}${button('carry','확인하고 가져오기','primary')}`)
- }catch{say('가져오지 못했습니다. 1일차 엑셀 백업을 확인하세요.')}
 }
 $('#search').insertAdjacentHTML('afterend','<label class="check"><input type="checkbox" id="unseen"> 관찰 전 학생만 보기</label>')
 $('#unseen').onchange=e=>{unseen=e.target.checked;roster()}

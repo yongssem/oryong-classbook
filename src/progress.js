@@ -67,7 +67,7 @@ function chooseLesson(){
  if(day===2&&target==='behavior')mode='행동특성 및 종합의견'
  route(links[target])
  if(target==='group'&&task(plan))openBatch(true)
- if(target==='bring')openBring()
+ if(target==='bring')say('같은 학급의 관찰 기록과 평가를 함께 사용합니다.')
 }
 window.addEventListener('hashchange',chooseLesson)
 

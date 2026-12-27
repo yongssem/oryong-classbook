@@ -3,15 +3,16 @@ const schema={people:['명렬표','번호','이름'],notes:['관찰기록','번�
 const keys=day===1?['people','notes']:Object.keys(schema)
 function excel(){
  const reviewed=db.drafts.filter(r=>r[4]==='검토 완료')
- const samples='<div class="row docs"><a href="/roster.xlsx" download>가상 명렬표 ↓</a><a href="/day1-example.xlsx" download>1일차 백업 예시 ↓</a>'+(day===2?'<a href="/standards.xlsx" download>성취기준 양식 ↓</a>':'')+'</div>'
+ const samples='<div class="row docs"><a href="/roster.xlsx" download>가상 명렬표 ↓</a><a href="/day1-example.xlsx" download>관찰 백업 예시 ↓</a>'+(day===2?'<a href="/standards.xlsx" download>성취기준 양식 ↓</a>':'')+'</div>'
  return `<article class="stack"><h2>엑셀 · 자료 이어가기</h2><p>학생 ${db.people.length}명　관찰 ${db.notes.length}건 ${day===2?'　평가 '+db.scores.length+'건':''}</p>
- <div class="hint">${day===1?'수업이 끝나면 전체 백업을 저장하세요. 2일차에서 같은 파일을 불러옵니다.':'1일차 백업을 불러오면 명렬표와 관찰 기록을 이어받습니다. 현재 평가와 초안은 초기화되므로 먼저 백업하세요.'}</div>
+ <div class="hint">학급마다 관찰·교육과정·평가를 한 파일에 백업합니다. 명단 교체 전에는 꼭 백업하세요. 새 학급은 학급 설정에서 시작하세요.</div>
+ ${room==='previous'&&readLocal(old1)?button('bring','예전 관찰 기록 대조','soft'):''}
  <div class="row">${button('backup','전체 백업 .xlsx','primary')}${button('import','엑셀 불러오기','soft')}${button('template','실습 양식 받기')}</div>${samples}
  <p class="muted">명렬표, 전체 백업 또는 번호와 이름만 들어 있는 한 시트의 명단을 읽습니다. 대조용 파일은 복원에 사용할 수 없습니다. 번호는 1~999까지이며 중복될 수 없습니다. ‘성명’도 인식합니다. 수식은 값으로 바꾼 뒤 불러오세요.</p>
  <details><summary>시트별 열 순서</summary>${keys.map(k=>`<p><b>${schema[k][0]}</b>　${schema[k].slice(1).join(' · ')}</p>`).join('')}<p>날짜는 YYYY-MM-DD 또는 Excel 날짜 형식으로 작성하세요.</p></details></article>
  ${day===2?reviewList():''}
  ${day===2?`<article class="stack"><h3>나이스 입력 전 대조 · ${reviewed.length}건</h3><p>학교에서 허용하는 입력 항목과 서식을 확인하세요. 이 파일은 교사 검토용으로 공식 일괄 업로드 서식과 다를 수 있습니다.</p>${reviewed.map(r=>`<div class="entry"><b>${r[0]}번 · ${esc(r[1])} · ${esc(r[2])}</b><p>${esc(r[3])}</p></div>`).join('')}${button('neis','검토 완료 문장만 .xlsx','primary')}</article>`:''}
- <article class="stack"><h3>자료 보관</h3><p>이 브라우저의 해당 일차에만 저장합니다. 다른 기기나 새 버전으로 옮길 때는 엑셀 백업을 사용하세요. 공유 PC에서는 연습이 끝난 뒤 초기화하세요.</p>${button('reset','가상 예시로 초기화','danger')}</article>`
+ <article class="stack"><h3>자료 보관</h3><p>이 브라우저의 현재 학급에만 저장합니다. 다른 기기나 새 버전으로 옮길 때는 엑셀 백업을 사용하세요. 공유 PC에서는 연습이 끝난 뒤 초기화하세요.</p>${button('reset','가상 예시로 초기화','danger')}</article>`
 }
 async function workbook(kind){
  const wb=new ExcelJS.Workbook()
@@ -30,16 +31,19 @@ async function workbook(kind){
  const sub=type==='교과학습발달상황'
  sheet(type,['번호','이름',...(sub?['교과']:[]),type],reviewed.filter(x=>x[1]===type).map(x=>[x[0],db.people.find(p=>p[0]===x[0])[1],...(sub?[x[2]]:[]),x[3]]))
  }
- }else for(const k of keys)sheet(schema[k][0],schema[k].slice(1),kind==='template'?(k==='people'?seed.people.slice(0,3):k==='std'?seed.std:[]):db[k])
+ }else for(const k of keys)if(k==='plans'&&kind==='backup'&&db.rubrics?.length){
+  sheet(schema.plans[0],[...schema.plans.slice(1),...levels.map(l=>'성취수준 '+l)],db.plans.map(p=>[...p,...(db.rubrics.find(r=>r[0]===p[0])?.slice(1)||[])]))
+ }else sheet(schema[k][0],schema[k].slice(1),kind==='template'?(k==='people'?seed.people.slice(0,3):k==='std'?seed.std:[]):db[k])
  const versionBeforeWrite=JSON.stringify(db)
  const bytes=await wb.xlsx.writeBuffer(),a=document.createElement('a')
  a.href=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))
- a.download=`우리반-${day}일차-${{standardTemplate:'성취기준양식',neis:'나이스입력전대조',template:'실습양식',backup:'전체백업'}[kind]}-${date}.xlsx`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+ a.download=`오룡학급수첩-${roomName(room)}-${{standardTemplate:'성취기준양식',neis:'나이스입력전대조',template:'실습양식',backup:'전체백업'}[kind]}-${date}.xlsx`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
  if(kind==='backup'&&JSON.stringify(db)===versionBeforeWrite)backupNeeded=false
 }
 function num(s){if(!/^\d{1,3}$/.test(s)||+s===0)throw Error('번호는 1~999로 입력하세요.');return String(+s).padStart(2,'0')}
 function uniqueCodes(rows){if(new Set(rows.map(r=>r[0])).size!==rows.length)throw Error('성취기준 코드가 중복됩니다.')}
 function validate(d){
+ for(const row of d.rubrics||[])if(!Array.isArray(row)||row.length!==4||!d.plans.some(p=>p[0]===row[0])||row.some(v=>typeof v!=='string'||!v.trim()||v.length>2500))throw Error('평가계획의 세 성취수준을 확인하세요.')
  const unique=(k,fn)=>{const seen=new Set();for(const [i,r] of d[k].entries()){const code=fn(r);if(seen.has(code))throw Error(schema[k][0]+' '+(i+2)+'행에 중복된 번호나 코드가 있습니다.');seen.add(code)}}
  if(!d.people.length)throw Error('명렬표가 비었습니다.')
  unique('people',x=>x[0]);unique('std',x=>x[0]);unique('plans',x=>x[0]);unique('drafts',x=>JSON.stringify(x.slice(0,3)))
@@ -58,7 +62,7 @@ function validate(d){
  }
 }
 let pending,pendingKind='all'
-async function loadFile(f){
+async function loadFile(f,planOnly=false){
  if(!f)return
  if(!/\.xlsx$/i.test(f.name)||f.size>5000000)throw Error('5MB 이하의 .xlsx 파일을 선택하세요.')
  const wb=new ExcelJS.Workbook();await wb.xlsx.load(await f.arrayBuffer())
@@ -66,18 +70,20 @@ async function loadFile(f){
  if(!names.length)throw Error('시트가 비어 있습니다.')
  const report=['교과학습발달상황','행동특성 및 종합의견']
  if(wb.worksheets.some(s=>report.includes(s.name)||s.getRow(1).values.some(v=>report.includes(String(v).trim()))))throw Error('나이스 대조용 파일입니다. 기록을 복원하려면 전체 백업을 선택하세요.')
+ if(!names.includes('명렬표')&&planSheets(wb,f))return
+ if(planOnly)throw Error('새김용 평가계획 엑셀을 선택하세요. 명렬표는 학급 관리에서 열어 주세요.')
  const isBackup=names.includes('명렬표')
  const standardsOnly=names.length===1&&names[0]==='성취기준'
  if(day===1&&names.some(n=>['성취기준','평가계획','평가결과','검토문장'].includes(n)))throw Error('이 자료는 2일차에서 불러오세요.')
  if(names.length>1){
   const exact=items=>items.length===names.length&&items.every(k=>names.includes(schema[k][0]))
-  if(!isBackup||!exact(['people','notes'])&&!exact(keys))throw Error('전체 백업의 시트 이름이나 개수가 다릅니다. 명렬표·관찰기록 2개 또는 2일차 전체 6개 시트를 확인하세요.')
+  if(!isBackup||!exact(['people','notes'])&&!exact(keys))throw Error('전체 백업의 시트 이름이나 개수가 다릅니다. 명렬표·관찰기록 2개 또는 통합 6개 시트를 확인하세요.')
  }
  if(!isBackup&&!standardsOnly){
   const headers=wb.worksheets[0].getRow(1).values.slice(1).filter(v=>v!=null&&String(v).trim()).map(v=>String(v).trim().replace(/^성명$/,'이름'))
   if(headers.length!==2||!headers.includes('번호')||!headers.includes('이름'))throw Error('명단 파일은 번호와 이름 두 열만 사용하세요. 다른 자료는 전체 백업으로 불러오세요.')
  }
- const found={}
+ const found={rubrics:[]}
  for(const k of keys){
  let ws=wb.getWorksheet(schema[k][0])
  if(!ws&&k==='people'&&!standardsOnly)ws=wb.worksheets[0]
@@ -97,20 +103,24 @@ async function loadFile(f){
  }
  if(k==='std')r[1]=r[1].replace('학년','')
  if(k==='drafts')r[4]='검토 전'
+ if(k==='plans'){
+  const extra=levels.map(l=>{const col=header.indexOf('성취수준 '+l);return col<0?'':row.getCell(col+1).text.trim()})
+  if(extra.some(Boolean))found.rubrics.push([r[0],...extra])
+ }
  found[k].push(r)
  })
  }
  let d=structuredClone(db),note='',changes='',kind='전체 백업',scope='all'
  const rowCount=(label,n)=>'<span class="tag">'+label+' '+n+'개</span>'
  if(found.people){
- d.people=found.people;d.notes=found.notes||[];d.scores=[];d.drafts=[]
+ d.rubrics=found.rubrics;d.people=found.people;d.notes=found.notes||[];d.scores=[];d.drafts=[]
  if(day===2){
  d.std=found.std??structuredClone(seed.std)
  d.plans=found.plans||(!found.std?structuredClone(seed.plans):[])
  d.scores=found.scores||[];d.drafts=found.drafts||[]
  }
  if(!found.notes?.length&&!found.std)kind='명렬표만'
- else if(day===2&&!found.std)kind='1일차 백업'
+ else if(day===2&&!found.std)kind='관찰 백업'
  note='명렬표와 관찰 기록'+(day===2?' 및 교육과정·평가·문장':'')+'을 교체합니다. '+(!d.notes.length?'이 파일에는 관찰 기록이 없습니다. ':'')+'먼저 전체 백업을 저장하세요.'
  }else if(found.std?.length){
  uniqueCodes(found.std)
@@ -172,7 +182,7 @@ document.addEventListener('submit',e=>{
 document.addEventListener('click',async e=>{
  const a=e.target.closest('[data-do]');if(!a)return
  const [cmd,k]=a.dataset.do.split(':')
- if(['pick','tab','edit','del','drop','cancel','import','reset','bring','batch','gradeBatch','remaining'].includes(cmd)&&!leave())return
+ if(['pick','tab','edit','del','drop','cancel','import','reset','room','createRoom','bring','batch','gradeBatch','remaining'].includes(cmd)&&!leave())return
  try{switch(cmd){
  case 'reviews':if(leave()){route(4);$('.reviewBox')?.scrollIntoView({block:'center'})}break
  case 'inspect':inspectDraft(+k);break
@@ -183,8 +193,12 @@ document.addEventListener('click',async e=>{
  case 'undo':undoLast();break
  case 'growth':showGrowth();break
  case 'print':printStudent();break
- case 'bring':openBring();break
- case 'carry':tab=0;pendingKind='all';applyImport('1일차 기록을 가져왔습니다.');break
+ case 'tools':aiTools();break
+ case 'rooms':rooms();break
+ case 'room':changeRoom(k);break
+ case 'createRoom':createRoom();break
+ case 'roomFile':$('#roomFile').click();break
+ case 'bring':legacy();break
  case 'batch':openBatch(false);break
  case 'gradeBatch':openBatch(true);break
  case 'remaining':{
@@ -215,9 +229,15 @@ document.addEventListener('click',async e=>{
  case 'copy':{const p=$('#prompt');p.closest('details').open=true;if(!confirm("가상 자료만 있고 개인정보가 없는지 확인했나요?"))return;try{await navigator.clipboard.writeText(p.textContent);say('복사했습니다. 가상 자료만 사용하세요.')}catch{const range=document.createRange();range.selectNodeContents(p);getSelection().removeAllRanges();getSelection().addRange(range);say('선택한 문장을 직접 복사하세요.')}break}
  case 'draftSave':if(!val('draft')||!basis().length)throw Error('근거와 작성 문장을 모두 확인하세요.');if(val('draft').length>1800)throw Error('1800자 이하로 정리하세요.');keepPoint();const prev=drafted();if(prev)db.drafts.splice(db.drafts.indexOf(prev),1);db.drafts.push([id,mode,course(),val('draft'),$('#review').checked?'검토 완료':'검토 전']);save();break
  case 'standardTemplate':case 'backup':case 'template':case 'neis':await workbook(cmd);break
+ case 'planImport':{
+ const picker=document.createElement('input')
+ picker.type='file';picker.accept='.xlsx'
+ picker.onchange=async()=>{try{if($('dialog').open)close();await loadFile(picker.files[0],true)}catch(e){say('가져오기 중단 · '+e.message)}}
+ picker.click();break
+ }
  case 'import':if($('dialog').open)close();$('#file').click();break
  case 'apply':applyImport('자료를 반영했습니다.');break
- case 'reset':if(confirm('이 버전의 모든 자료를 가상 예시로 되돌릴까요?')){restorePoint=null;snapshot=null;cleanRoster();db=structuredClone(seed);lastCategory='국어';lastDate=date;id='01';plan='';mode='교과학습발달상황';subject='';$('#search').value='';save('가상 예시를 복원했습니다.')}break
+ case 'reset':if(confirm('현재 학급을 초기화할까요? 이 작업은 되돌릴 수 없습니다.')){restorePoint=null;snapshot=null;cleanRoster();db=validRoom(room)?{people:structuredClone(seed.people),notes:[],std:[],plans:[],scores:[],drafts:[]}:structuredClone(seed);lastCategory='국어';lastDate=date;id='01';plan='';mode='교과학습발달상황';subject='';$('#search').value='';save('가상 예시를 복원했습니다.')}break
  }}catch(e){fail(e)}
 })
 $('#manage').onclick=()=>{if(leave()){edit=-1;render();manage()}}
@@ -243,7 +263,7 @@ try{
  const prior=JSON.parse(storedVersion)
  validate(prior)
  db=prior
- }
+ }else if(room==='previous')loadOld()
 }catch{
  volatile=true
  if(storedVersion){storedVersion=null;conflict=true;say('기존 자료를 읽지 못해 예시를 표시합니다. 원본을 덮어쓰지 않습니다.')}

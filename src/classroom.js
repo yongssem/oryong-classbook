@@ -4,7 +4,7 @@ function openBatch(score,remaining=false){
  if(score&&!selected)return say('교육과정에서 평가 과제를 먼저 선택해 주세요.')
  const rows=db.people.filter(([n])=>!remaining||!db.scores.some(x=>x[0]===n&&x[1]===plan&&x[3]!=='미평가'))
  if(!rows.length)return say('이 과제는 모두 평가했습니다.')
- const group=score?'<div class="hint">'+esc(selected[2])+' · '+esc(std(selected[1])[4])+'</div>':select('bulkCategory','교과 · 영역',categories(),$('#category')?.value||lastCategory)
+ const group=score?'<div class="hint">'+esc(selected[2])+' · '+esc(std(selected[1])[4])+rubrics(selected)+'</div>':select('bulkCategory','교과 · 영역',categories(),$('#category')?.value||lastCategory)
  modal(`<div class="bar"><h2>학급 ${score?'평가':'관찰'} 입력</h2><span class="tag">${rows.length}명</span></div>
  <p>학생마다 다른 내용을 적어 주세요. 빈 행은 건너뛰고 기존 기록은 유지합니다.</p>
  <form id="batchForm" data-kind="${score?'scores':'notes'}"><div class="grid">${input('bulkDate',score?'평가일':'관찰일',$(score?'#assessed':'#when')?.value||date,'date')}${group}</div>
@@ -47,7 +47,7 @@ function showGrowth(){
  const scores=day===2?mine('scores').map(r=>[r[2],task(r[1])[2]+' · '+r[3],r[4]]):[]
  const rows=[...notes,...scores].sort((a,b)=>a[0].localeCompare(b[0]))
  const reviewed=day===2?mine('drafts').filter(r=>r[4]==='검토 완료'):[]
- const report=`<section class="report"><div class="kicker">우리 반 한 장　/　가상 학급 실습용</div><h2>${esc(id)}번 ${esc(person()[1])}의 성장 기록</h2>
+ const report=`<section class="report"><div class="kicker">오룡 학급수첩　/　가상 학급 실습용</div><h2>${esc(id)}번 ${esc(person()[1])}의 성장 기록</h2>
  <div class="bar"><p>관찰 ${notes.length}건　평가 ${scores.length}건　검토 완료 ${reviewed.length}건</p><small>출력 기준일 ${date}</small></div>
  ${rows.map(([when,title,body])=>`<section class="reportItem"><small>${esc(when)}</small><div><b>${esc(title)}</b><p>${esc(body)}</p></div></section>`).join('')||'<p class="empty">학생을 관찰한 뒤 첫 기록을 남겨 보세요.</p>'}
  ${reviewed.map(r=>`<section class="verified"><b>${esc(r[1])} · ${esc(r[2])}</b><p>${esc(r[3])}</p></section>`).join('')}

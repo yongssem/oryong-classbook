@@ -1,0 +1,12 @@
+.launch,.external,.planGroup,.rubric{border-radius:15px}
+.launch{background:linear-gradient(112deg,#e1f4ee,#eef1ff);display:flex;align-items:center;gap:10px;padding:13px 16px;flex-wrap:wrap;margin:0 0 18px}
+.launch .external{margin-left:auto}
+.external{display:inline-block;text-decoration:none;font-weight:700;color:#135b56;padding:10px 13px;background:#edf9f6;font-size:14px}
+.external:hover{background:#d1f1e9}
+.planGroup,.rubric{padding:16px;background:#f3f6fc;border:1px solid #dae4f0}
+.planGroup details{margin-top:10px}
+.planGroup p,.rubric p{font-size:14px;line-height:1.65;margin:6px 0}
+.rubric strong{color:#166c62}
+#groups{max-height:36vh;overflow:auto}
+#planStatus{color:#883c12}
+@media(max-width:650px){.launch{display:grid;grid-template-columns:1fr 1fr;padding:10px;gap:6px}.launch button,.launch .external{padding:9px 5px;font-size:12px}.launch .external{margin:0;grid-column:1/-1;text-align:center}.top .soft{padding:8px}.top nav{overflow:auto}.logo{white-space:nowrap}.top>.row{margin-left:auto}}

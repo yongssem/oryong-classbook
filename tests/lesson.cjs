@@ -49,7 +49,7 @@ const base=process.argv[2]||'http://localhost'
   await c.click('[data-do="draftSave"]')
   await c.click('[data-do="tab:4"]')
   const [report]=await Promise.all([c.waitForEvent('download'),c.click('[data-do="neis"]')])
-  const data=()=>b.evaluate(()=>JSON.parse(localStorage.getItem('oryong-final-v1-2')))
+  const data=()=>b.evaluate(()=>JSON.parse(localStorage.getItem('oryong-notebook-v1-demo')))
   const before=await data()
   assert.equal(before.drafts[0][4],'검토 완료')
   await c.setInputFiles('#file',{name:'대조용.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:fs.readFileSync(await report.path())})
