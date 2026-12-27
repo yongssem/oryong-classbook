@@ -17,13 +17,13 @@ function dashboard(){
  const metric=assess?reach:count
  const todo=assess?db.people.length-reach:left
  const unit=assess?'평가':'관찰'
- $('#hero').innerHTML=`<div class="bar titleline"><div><div class="kicker">${esc(roomName(room))}<span></span>${date.replaceAll('-','. ')}</div><h1>${title}</h1></div><div class="row tools"><small id="status">${conflict?'다른 탭 또는 저장 오류 · 별도 백업 필요':volatile?'임시 보관 · 백업 필요':'이 브라우저에 저장'} · 가상 학생 전용</small>${button('rooms','학급 설정','soft')}${button('backup','↓ 전체 백업')}</div></div>
+ $('#hero').innerHTML=`<div class="bar titleline"><div><div class="kicker">${esc(roomName(room))}<span></span>${date.replaceAll('-','. ')}</div><h1>${title}</h1></div><div class="row tools"><small id="status">${conflict?'다른 탭 또는 저장 오류 · 별도 백업 필요':volatile?'임시 보관 · 백업 필요':'이 브라우저에 저장'} · 가상 학생 전용</small>${button('rooms','학급 · 명렬표','soft')}${button('backup','전체 백업')}</div></div>
  <section class="metrics" aria-label="우리 반 현황">
  <button type="button" class="progressCard" data-do="board"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="25"/><circle cx="30" cy="30" r="25" pathLength="100" stroke-dasharray="${100*metric/db.people.length} 100"/></svg><div><b>${unit}한 학생</b><strong>${metric}<small> / ${db.people.length}명</small></strong></div><span>학급 한눈에 →</span></button>
  <button data-do="remaining"><div><b>${unit} 전 학생</b><strong>${todo}명</strong></div><span>${todo?'바로 보기 →':'전체 보기 →'}</span></button>
  <button data-do="${day===1||tab===0?'batch':waiting?'reviews':'tab:3'}"><div><b>${day===1||tab===0?'오늘의 기록':waiting?'검토 전':'검토 완료'}</b><strong>${day===1||tab===0?today:waiting||reviewed}건</strong></div><span>${day===1||tab===0?'한 번에 쓰기 →':waiting?'검토 목록 →':'AI 기록 →'}</span></button>
  </section>`
- if(tab===0)$('#hero').insertAdjacentHTML('beforeend','<div class="launch">'+button('rooms',roomName(room)+' · 명렬표 등록','soft')+button('planImport','새김 엑셀 불러오기','primary')+extractor+'</div>')
+ if(tab===0)$('#hero .tools').insertAdjacentHTML('beforeend',extractor+button('planImport','새김 엑셀 불러오기','primary'))
  document.body.dataset.screen=String(tab)
  $('nav .active')?.setAttribute('aria-current','page')
 }
