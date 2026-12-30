@@ -7,5 +7,12 @@
   },
   "assets": {
     "directory": "public"
-  }
+  },
+  "workers_dev": true,
+  "routes": [
+    {
+      "custom_domain": true,
+      "pattern": "oryong.schoolkok.kr"
+    }
+  ]
 }
