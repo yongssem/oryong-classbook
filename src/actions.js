@@ -52,7 +52,8 @@ function validate(d){
  const err=()=>{throw Error(schema[k][0]+' '+(j+2)+'행의 값과 연결 번호를 확인하세요.')}
  if(!Array.isArray(r)||r.length!==schema[k].length-1||r.some(v=>typeof v!=='string'||!v.trim()||v.length>3000))err()
  if(['notes','scores','drafts'].includes(k)&&!d.people.some(p=>p[0]===r[0]))err()
- if(k==='scores'&&!['도달','부분 도달','지원 필요','미평가'].includes(r[3]))err()
+ // 이전 백업은 원래 평가 결과 그대로 읽는다.
+ if(k==='scores'&&!['매우잘함','잘함','보통','도달','부분 도달','지원 필요','미평가'].includes(r[3]))err()
  const dateCol={notes:1,plans:3,scores:2}[k]
  if(dateCol!==undefined){const v=r[dateCol];if(!/^\d{4}-\d\d-\d\d$/.test(v)||isNaN(Date.parse(v))||new Date(v).toISOString().slice(0,10)!==v)err()}
  if(k==='std'&&!/^[1-6]$/.test(r[1]))err()
@@ -175,7 +176,7 @@ document.addEventListener('submit',e=>{
  }
  if(form==='standard'){if(!val('goal')||std(val('code')))throw Error('성취기준과 중복 코드를 확인하세요.');db.std.push(['code','grade','sub','unit','goal'].map(val));filter=''}
  if(form==='planForm'){if(!std(val('criterion')))throw Error('성취기준을 먼저 선택하세요.');if(db.plans.some(x=>x[1]===val('criterion')&&x[2]===val('title')&&x[3]===val('planned')))throw Error('같은 기준·과제·예정일의 계획이 이미 있습니다. 수행평가에서 선택하세요.');plan='P'+Date.now();db.plans.push([plan,val('criterion'),val('title'),val('planned')]);tab=2}
- if(form==='score'){if(!val('evidence'))throw Error('평가 근거를 입력하세요.');const row=[id,plan,val('assessed'),val('level'),val('evidence')];if(db.scores.some(r=>JSON.stringify(r)===JSON.stringify(row)))throw Error('같은 평가가 이미 있습니다.');db.scores.push(row);if(row[3]!=='미평가')invalidate(id,[std(task(plan)[1])[2]],false)}
+ if(form==='score'){if(!val('level'))throw Error('평가 결과를 선택하세요.');if(!val('evidence'))throw Error('평가 근거를 입력하세요.');const row=[id,plan,val('assessed'),val('level'),val('evidence')];if(db.scores.some(r=>JSON.stringify(r)===JSON.stringify(row)))throw Error('같은 평가가 이미 있습니다.');db.scores.push(row);if(row[3]!=='미평가')invalidate(id,[std(task(plan)[1])[2]],false)}
  save()
  }catch(e){snapshot=null;fail(e)}
 })

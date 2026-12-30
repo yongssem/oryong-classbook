@@ -3,7 +3,7 @@ const day=Number(document.body.dataset.day)
 const $=s=>document.querySelector(s), val=id=>$('#'+id).value.trim(), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)
 const people=['하늘','바다','노을','새봄','다온','가람','윤슬','여름'].map((name,i)=>[String(i+1).padStart(2,'0'),name])
-const seed={people,notes:[['01',date,'국어','모둠 친구의 설명을 듣고 중심 내용을 자기 말로 요약함.'],['01',date,'생활','아직 말하지 않은 친구에게 먼저 의견을 물어봄.'],['02',date,'수학','표의 수치를 짚으며 두 결과가 다른 까닭을 설명함.']],std:[['연습-국01','4','국어','읽기','글의 중심 내용을 찾고 자기 말로 설명한다.'],['연습-수01','4','수학','자료와 가능성','표에서 정보를 찾아 근거를 들어 설명한다.']],plans:[['평가01','연습-국01','한 문단 요약하기',date],['평가02','연습-수01','표를 보고 차이 설명하기',date]],scores:[['01','평가01',date,'도달','중심 문장을 찾고 세 문장으로 요약함.']],drafts:[]}
+const seed={people,notes:[['01',date,'국어','모둠 친구의 설명을 듣고 중심 내용을 자기 말로 요약함.'],['01',date,'생활','아직 말하지 않은 친구에게 먼저 의견을 물어봄.'],['02',date,'수학','표의 수치를 짚으며 두 결과가 다른 까닭을 설명함.']],std:[['연습-국01','4','국어','읽기','글의 중심 내용을 찾고 자기 말로 설명한다.'],['연습-수01','4','수학','자료와 가능성','표에서 정보를 찾아 근거를 들어 설명한다.']],plans:[['평가01','연습-국01','한 문단 요약하기',date],['평가02','연습-수01','표를 보고 차이 설명하기',date]],scores:[['01','평가01',date,'매우잘함','중심 낱말 두 개를 찾아 자기 말로 두 문장으로 요약함.']],drafts:[]}
 const tabs=['관찰 기록','교육과정','수행평가','AI 기록','엑셀']
 let db=structuredClone(seed),id='01',tab=0,dirty=false,timer,plan='',subject='',edit=-1,mode='교과학습발달상황',filter='',volatile=false
 let storedVersion=null,conflict=false,backupNeeded=false
@@ -84,7 +84,7 @@ function curriculum(){return `<article class="stack"><h2>교육과정 · 성취�
 function evaluatePlan(){
  if(!db.plans.length)return '<article class="stack"><h2>평가 계획을 연결하세요</h2><p>교육과정에서 성취기준과 과제를 정하면 학생별 결과를 남길 수 있습니다.</p>'+button('tab:1','평가 계획 만들기','primary')+'</article>';const t=task(plan)||db.plans[0];plan=t[0];const s=std(t[1])
  return `<article class="stack"><div class="bar">${student()}<div class="row">${button('gradeBatch','학급 한 번에 평가','primary')}${button('tab:1','＋ 평가 계획','soft')}</div></div>${select('plan','수행평가 선택',db.plans.map(x=>[x[0],planLabel(x)]),plan)}<div class="hint">${esc(s[1]+'학년 · '+s[0]+'　'+s[4])}</div>${rubrics(t)}
- <form id="score"><div class="grid">${input('assessed','평가일',date,'date')}${select('level','평가 결과',['도달','부분 도달','지원 필요','미평가'])}</div>${area('evidence','관찰 근거','','예) 자료를 바탕으로 중심 문장을 직접 찾음.')}<div class="bar"><small>같은 학생의 이전 평가도 남습니다.</small><button class="primary">평가 결과 누적 저장</button></div></form></article>
+ <form id="score"><div class="grid">${input('assessed','평가일',date,'date')}${select('level','평가 결과',[['','결과 선택'],'매우잘함','잘함','보통',['미평가','미평가 (아직 평가하지 않음)']])}</div>${area('evidence','관찰 근거','','예) 자료를 바탕으로 중심 문장을 직접 찾음.')}<div class="bar"><small>미평가는 평가 인원에서 제외됩니다. 이전 결과는 그대로 남습니다.</small><button class="primary">평가 결과 누적 저장</button></div></form></article>
  <article class="stack"><div class="bar"><h3>수행평가 이력 · ${mine('scores').length}건</h3>${button('tab:3','AI 기록으로 →','soft')}</div>${mine('scores').slice().reverse().map(r=>`<div class="entry"><div class="bar"><b>${esc(task(r[1])[2])} · ${esc(r[3])}</b>${button('drop:'+db.scores.indexOf(r),'삭제','mini danger')}</div><small>${r[2]} · ${esc(task(r[1])[1])}</small><p>${esc(r[4])}</p></div>`).join('')||'<p class="empty">아직 평가가 없습니다.</p>'}</article>`
 }
 function basis(){
@@ -210,7 +210,7 @@ const levels=['◎','○','△']
 const gradeOfRoom=validRoom(room)?room.split('-')[1]:''
 function rubrics(row){
  const values=db.rubrics?.find(x=>x[0]===row[0])
- return values?'<section class="rubric"><b>성취수준</b>'+levels.map((icon,i)=>'<p><strong>'+icon+'</strong> '+esc(values[i+1])+'</p>').join('')+'</section>':''
+ return values?'<section class="rubric"><b>성취수준</b>'+levels.map((icon,i)=>'<p><strong>'+['매우잘함','잘함','보통'][i]+'</strong> '+esc(values[i+1])+'</p>').join('')+'</section>':''
 }
 function planSheets(wb,file){
  const groups=[]
@@ -225,7 +225,7 @@ function planSheets(wb,file){
    if(!head){
     if(!labels.includes('평가요소')||!labels.includes('성취기준'))return
     const names=labels.map(v=>v.replace(/^성취수준/,'').replace(/[()]/g,''))
-    head=[['평가요소'],['성취기준'],['◎','상'],['○','중'],['△','하']].map(a=>{
+    head=[['평가요소'],['성취기준'],['◎','상','매우잘함'],['○','중','잘함'],['△','하','보통']].map(a=>{
      const idx=names.flatMap((x,k)=>a.includes(x)?[k]:[])
      if(idx.length>1)error='열 이름 중복'
      return idx[0]??-1
@@ -380,7 +380,7 @@ function openBatch(score,remaining=false){
  modal(`<div class="bar"><h2>학급 ${score?'평가':'관찰'} 입력</h2><span class="tag">${rows.length}명</span></div>
  <p>학생마다 다른 내용을 적어 주세요. 빈 행은 건너뛰고 기존 기록은 유지합니다.</p>
  <form id="batchForm" data-kind="${score?'scores':'notes'}"><div class="grid">${input('bulkDate',score?'평가일':'관찰일',$(score?'#assessed':'#when')?.value||date,'date')}${group}</div>
- <div class="batchRows">${rows.map(([n,name])=>`<div class="bulkRow ${score?'gradeRow':''}" data-number="${n}"><label for="memo${n}"><b>${n}　${esc(name)}</b><small>${db[score?'scores':'notes'].filter(r=>r[0]===n&&(!score||r[1]===plan)).length}건</small></label>${score?'<select aria-label="'+n+'번 평가 결과"><option value="">결과 선택</option><option>도달</option><option>부분 도달</option><option>지원 필요</option><option>미평가</option></select>':''}<textarea rows="1" maxlength="1800" id="memo${n}" placeholder="${score?'개별 평가 근거':'관찰한 행동이나 발언'}"></textarea></div>`).join('')}</div>
+ <div class="batchRows">${rows.map(([n,name])=>`<div class="bulkRow ${score?'gradeRow':''}" data-number="${n}"><label for="memo${n}"><b>${n}　${esc(name)}</b><small>${db[score?'scores':'notes'].filter(r=>r[0]===n&&(!score||r[1]===plan)).length}건</small></label>${score?'<select aria-label="'+n+'번 평가 결과"><option value="">결과 선택</option><option>매우잘함</option><option>잘함</option><option>보통</option><option value="미평가">미평가 (아직 평가하지 않음)</option></select>':''}<textarea rows="1" maxlength="1800" id="memo${n}" placeholder="${score?'개별 평가 근거':'관찰한 행동이나 발언'}"></textarea></div>`).join('')}</div>
  <div class="bar"><span id="bulkCount" aria-live="polite">작성 0명</span><button class="primary">작성한 기록 저장</button></div><small id="bulkError" role="alert"></small></form>`)
  $('#batchForm').oninput=()=>{
  const count=[...document.querySelectorAll('.bulkRow')].filter(r=>r.querySelector('textarea').value.trim()||r.querySelector('select')?.value).length
@@ -665,7 +665,8 @@ function validate(d){
  const err=()=>{throw Error(schema[k][0]+' '+(j+2)+'행의 값과 연결 번호를 확인하세요.')}
  if(!Array.isArray(r)||r.length!==schema[k].length-1||r.some(v=>typeof v!=='string'||!v.trim()||v.length>3000))err()
  if(['notes','scores','drafts'].includes(k)&&!d.people.some(p=>p[0]===r[0]))err()
- if(k==='scores'&&!['도달','부분 도달','지원 필요','미평가'].includes(r[3]))err()
+ // 이전 백업은 원래 평가 결과 그대로 읽는다.
+ if(k==='scores'&&!['매우잘함','잘함','보통','도달','부분 도달','지원 필요','미평가'].includes(r[3]))err()
  const dateCol={notes:1,plans:3,scores:2}[k]
  if(dateCol!==undefined){const v=r[dateCol];if(!/^\d{4}-\d\d-\d\d$/.test(v)||isNaN(Date.parse(v))||new Date(v).toISOString().slice(0,10)!==v)err()}
  if(k==='std'&&!/^[1-6]$/.test(r[1]))err()
@@ -788,7 +789,7 @@ document.addEventListener('submit',e=>{
  }
  if(form==='standard'){if(!val('goal')||std(val('code')))throw Error('성취기준과 중복 코드를 확인하세요.');db.std.push(['code','grade','sub','unit','goal'].map(val));filter=''}
  if(form==='planForm'){if(!std(val('criterion')))throw Error('성취기준을 먼저 선택하세요.');if(db.plans.some(x=>x[1]===val('criterion')&&x[2]===val('title')&&x[3]===val('planned')))throw Error('같은 기준·과제·예정일의 계획이 이미 있습니다. 수행평가에서 선택하세요.');plan='P'+Date.now();db.plans.push([plan,val('criterion'),val('title'),val('planned')]);tab=2}
- if(form==='score'){if(!val('evidence'))throw Error('평가 근거를 입력하세요.');const row=[id,plan,val('assessed'),val('level'),val('evidence')];if(db.scores.some(r=>JSON.stringify(r)===JSON.stringify(row)))throw Error('같은 평가가 이미 있습니다.');db.scores.push(row);if(row[3]!=='미평가')invalidate(id,[std(task(plan)[1])[2]],false)}
+ if(form==='score'){if(!val('level'))throw Error('평가 결과를 선택하세요.');if(!val('evidence'))throw Error('평가 근거를 입력하세요.');const row=[id,plan,val('assessed'),val('level'),val('evidence')];if(db.scores.some(r=>JSON.stringify(r)===JSON.stringify(row)))throw Error('같은 평가가 이미 있습니다.');db.scores.push(row);if(row[3]!=='미평가')invalidate(id,[std(task(plan)[1])[2]],false)}
  save()
  }catch(e){snapshot=null;fail(e)}
 })

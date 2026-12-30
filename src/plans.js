@@ -3,7 +3,7 @@ const levels=['◎','○','△']
 const gradeOfRoom=validRoom(room)?room.split('-')[1]:''
 function rubrics(row){
  const values=db.rubrics?.find(x=>x[0]===row[0])
- return values?'<section class="rubric"><b>성취수준</b>'+levels.map((icon,i)=>'<p><strong>'+icon+'</strong> '+esc(values[i+1])+'</p>').join('')+'</section>':''
+ return values?'<section class="rubric"><b>성취수준</b>'+levels.map((icon,i)=>'<p><strong>'+['매우잘함','잘함','보통'][i]+'</strong> '+esc(values[i+1])+'</p>').join('')+'</section>':''
 }
 function planSheets(wb,file){
  const groups=[]
@@ -18,7 +18,7 @@ function planSheets(wb,file){
    if(!head){
     if(!labels.includes('평가요소')||!labels.includes('성취기준'))return
     const names=labels.map(v=>v.replace(/^성취수준/,'').replace(/[()]/g,''))
-    head=[['평가요소'],['성취기준'],['◎','상'],['○','중'],['△','하']].map(a=>{
+    head=[['평가요소'],['성취기준'],['◎','상','매우잘함'],['○','중','잘함'],['△','하','보통']].map(a=>{
      const idx=names.flatMap((x,k)=>a.includes(x)?[k]:[])
      if(idx.length>1)error='열 이름 중복'
      return idx[0]??-1
